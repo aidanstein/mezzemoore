@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Is Mezze and Mooore Open?</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Syne:wght@700;800&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    font-family: 'Space Grotesk', sans-serif;
+    overflow-x: hidden;
+    background: #0a0a0f;
+    color: #fff;
+  }
+
+  .bg {
+    position: fixed; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse at 30% 20%, rgba(180,80,40,0.15) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 80%, rgba(40,120,80,0.1) 0%, transparent 60%),
+                #0a0a0f;
+  }
+
+  .grain {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 128px 128px;
+  }
+
+  .container {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 2rem 1rem;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 5vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.3rem;
+    background: linear-gradient(135deg, #f5e6d3, #e8c9a0);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 2.5rem;
+  }
+
+  .location-tabs {
+    display: flex; gap: 0.5rem; margin-bottom: 2rem;
+  }
+
+  .tab {
+    padding: 0.5rem 1.2rem;
+    border-radius: 100px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.03);
+    color: rgba(255,255,255,0.5);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .tab:hover { border-color: rgba(255,255,255,0.2); color: rgba(255,255,255,0.7); }
+
+  .tab.active {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(245,200,140,0.4);
+    color: #f5c88c;
+  }
+
+  .status-card {
+    width: min(90vw, 480px);
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    transition: all 0.5s ease;
+  }
+
+  .status-card.open {
+    background: linear-gradient(145deg, rgba(34,120,60,0.15), rgba(34,120,60,0.05));
+    border: 1px solid rgba(34,180,80,0.2);
+    box-shadow: 0 0 80px rgba(34,180,80,0.06);
+  }
+
+  .status-card.closed {
+    background: linear-gradient(145deg, rgba(180,60,40,0.12), rgba(180,60,40,0.04));
+    border: 1px solid rgba(220,80,60,0.15);
+    box-shadow: 0 0 80px rgba(180,60,40,0.04);
+  }
+
+  .status-card.break {
+    background: linear-gradient(145deg, rgba(180,140,40,0.12), rgba(180,140,40,0.04));
+    border: 1px solid rgba(220,180,60,0.15);
+    box-shadow: 0 0 80px rgba(180,140,40,0.04);
+  }
+
+  .status-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+    position: relative;
+  }
+
+  .status-dot::after {
+    content: ''; position: absolute; inset: -4px;
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .open .status-dot { background: #34d058; }
+  .open .status-dot::after { border: 2px solid rgba(52,208,88,0.3); }
+  .closed .status-dot { background: #e05040; }
+  .closed .status-dot::after { border: 2px solid rgba(224,80,64,0.3); }
+  .break .status-dot { background: #e0b040; }
+  .break .status-dot::after { border: 2px solid rgba(224,176,64,0.3); }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.8); opacity: 0; }
+  }
+
+  .status-label {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    font-weight: 800;
+    margin: 1rem 0 0.3rem;
+  }
+
+  .open .status-label { color: #34d058; }
+  .closed .status-label { color: #e05040; }
+  .break .status-label { color: #e0b040; }
+
+  .status-msg {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+  }
+
+  .countdown {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(2.2rem, 7vw, 3.8rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: rgba(255,255,255,0.9);
+    margin: 0.5rem 0;
+  }
+
+  .countdown-label {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.3);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+  }
+
+  .hours-section {
+    margin-top: 2.5rem;
+    width: min(90vw, 480px);
+  }
+
+  .hours-title {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.25);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 0.8rem;
+    text-align: center;
+  }
+
+  .hours-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.35rem 1rem;
+    padding: 1.2rem 1.5rem;
+    border-radius: 16px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .day-name {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.4);
+    font-weight: 600;
+  }
+
+  .day-name.today { color: #f5c88c; }
+
+  .day-hours {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.55);
+    text-align: right;
+  }
+
+  .day-hours.today { color: #f5c88c; }
+
+  .current-time {
+    margin-top: 1.5rem;
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.2);
+    text-align: center;
+  }
+
+  .address-link {
+    display: inline-block;
+    margin-top: 1.5rem;
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.3);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    transition: all 0.3s;
+  }
+  .address-link:hover { color: rgba(255,255,255,0.6); border-color: rgba(255,255,255,0.3); }
+
+  .food-emoji {
+    position: fixed;
+    font-size: 2rem;
+    opacity: 0;
+    animation: floatUp 6s ease-in infinite;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translateY(0) rotate(0deg); }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.6; }
+    100% { opacity: 0; transform: translateY(-100vh) rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="grain"></div>
+
+<div class="container">
+  <div class="logo">Mezze and Mooore</div>
+  <div class="subtitle">Lebanese • San Francisco</div>
+
+  <div class="location-tabs">
+    <button class="tab active" onclick="setLocation(0)">📍 Guerrero St</button>
+    <button class="tab" onclick="setLocation(1)">📍 Irving St</button>
+  </div>
+
+  <div class="status-card" id="card">
+    <div><span class="status-dot"></span><span class="status-indicator" style="font-size:0.8rem;color:rgba(255,255,255,0.5)"></span></div>
+    <div class="status-label" id="statusLabel">...</div>
+    <div class="status-msg" id="statusMsg"></div>
+    <div class="countdown-label" id="countLabel"></div>
+    <div class="countdown" id="countdown"></div>
+  </div>
+
+  <div class="hours-section">
+    <div class="hours-title">Today's Hours</div>
+    <div class="hours-grid" id="hoursGrid"></div>
+  </div>
+
+  <a class="address-link" id="addressLink" href="#" target="_blank" rel="noopener">View on Google Maps ↗</a>
+  <div class="current-time" id="clock"></div>
+</div>
+
+<script>
+const locations = [
+  {
+    name: "Guerrero St",
+    address: "198 Guerrero St, San Francisco",
+    maps: "https://maps.google.com/?q=198+Guerrero+St+San+Francisco+CA",
+    // Mon-Sat 11:30-21:00, Sun 11:30-19:00
+    hours: [
+      [{ o: 11.5, c: 21 }], // Mon
+      [{ o: 11.5, c: 21 }], // Tue
+      [{ o: 11.5, c: 21 }], // Wed
+      [{ o: 11.5, c: 21 }], // Thu
+      [{ o: 11.5, c: 21 }], // Fri
+      [{ o: 11.5, c: 21 }], // Sat
+      [{ o: 11.5, c: 19 }], // Sun
+    ],
+    labels: [
+      "11:30 AM – 9:00 PM",
+      "11:30 AM – 9:00 PM",
+      "11:30 AM – 9:00 PM",
+      "11:30 AM – 9:00 PM",
+      "11:30 AM – 9:00 PM",
+      "11:30 AM – 9:00 PM",
+      "11:30 AM – 7:00 PM",
+    ]
+  },
+  {
+    name: "Irving St",
+    address: "627 Irving St, San Francisco",
+    maps: "https://maps.google.com/?q=627+Irving+St+San+Francisco+CA",
+    // Mon-Sat 11:30-15:00, 16:00-21:00, Sun 11:30-15:00, 16:00-21:00
+    hours: [
+      [{ o: 11.5, c: 15 }, { o: 16, c: 21 }],
+      [{ o: 11.5, c: 15 }, { o: 16, c: 21 }],
+      [{ o: 11.5, c: 15 }, { o: 16, c: 21 }],
+      [{ o: 11.5, c: 15 }, { o: 16, c: 21 }],
+      [{ o: 11.5, c: 15 }, { o: 16, c: 21 }],
+      [{ o: 11.5, c: 15 }, { o: 16, c: 21 }],
+      [{ o: 11.5, c: 15 }, { o: 16, c: 21 }],
+    ],
+    labels: [
+      "11:30 AM – 3 PM, 4 – 9 PM",
+      "11:30 AM – 3 PM, 4 – 9 PM",
+      "11:30 AM – 3 PM, 4 – 9 PM",
+      "11:30 AM – 3 PM, 4 – 9 PM",
+      "11:30 AM – 3 PM, 4 – 9 PM",
+      "11:30 AM – 3 PM, 4 – 9 PM",
+      "11:30 AM – 3 PM, 4 – 9 PM",
+    ]
+  }
+];
+
+let loc = 0;
+const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function setLocation(i) {
+  loc = i;
+  document.querySelectorAll('.tab').forEach((t, idx) => t.classList.toggle('active', idx === i));
+  document.getElementById('addressLink').href = locations[i].maps;
+  update();
+}
+
+function getStatus(now) {
+  const l = locations[loc];
+  const jsDay = now.getDay(); // 0=Sun
+  const day = jsDay === 0 ? 6 : jsDay - 1; // convert to 0=Mon
+  const h = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+  const periods = l.hours[day];
+
+  // Check if currently open
+  for (const p of periods) {
+    if (h >= p.o && h < p.c) {
+      const secLeft = (p.c - h) * 3600;
+      return { status: 'open', secUntilClose: secLeft, nextEvent: 'closes' };
+    }
+  }
+
+  // Check if in a break between periods today
+  for (let i = 0; i < periods.length - 1; i++) {
+    if (h >= periods[i].c && h < periods[i + 1].o) {
+      const secLeft = (periods[i + 1].o - h) * 3600;
+      return { status: 'break', secUntilOpen: secLeft };
+    }
+  }
+
+  // Closed — find next opening
+  // Check later today
+  for (const p of periods) {
+    if (h < p.o) {
+      const secLeft = (p.o - h) * 3600;
+      return { status: 'closed', secUntilOpen: secLeft };
+    }
+  }
+
+  // Check future days
+  let totalSec = (24 - h) * 3600;
+  for (let d = 1; d <= 7; d++) {
+    const nextDay = (day + d) % 7;
+    const np = l.hours[nextDay];
+    if (np.length > 0) {
+      totalSec += np[0].o * 3600;
+      return { status: 'closed', secUntilOpen: totalSec };
+    }
+    totalSec += 24 * 3600;
+  }
+
+  return { status: 'closed', secUntilOpen: 0 };
+}
+
+function fmtCountdown(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const hrs = Math.floor(sec / 3600);
+  const mins = Math.floor((sec % 3600) / 60);
+  const secs = sec % 60;
+  const pad = n => String(n).padStart(2, '0');
+  if (hrs > 0) return `${hrs}:${pad(mins)}:${pad(secs)}`;
+  return `${mins}:${pad(secs)}`;
+}
+
+function update() {
+  const now = new Date();
+  // Use Pacific Time
+  const pst = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  const s = getStatus(pst);
+  const card = document.getElementById('card');
+  const label = document.getElementById('statusLabel');
+  const msg = document.getElementById('statusMsg');
+  const cd = document.getElementById('countdown');
+  const cl = document.getElementById('countLabel');
+  const ind = document.querySelector('.status-indicator');
+
+  card.className = 'status-card ' + s.status;
+
+  if (s.status === 'open') {
+    ind.textContent = 'OPEN NOW';
+    label.textContent = "YES!";
+    msg.textContent = "Go get that shawarma 🧆";
+    cl.textContent = "Closes in";
+    cd.textContent = fmtCountdown(s.secUntilClose);
+  } else if (s.status === 'break') {
+    ind.textContent = 'ON BREAK';
+    label.textContent = "ALMOST";
+    msg.textContent = "Between lunch & dinner — back soon";
+    cl.textContent = "Reopens in";
+    cd.textContent = fmtCountdown(s.secUntilOpen);
+  } else {
+    ind.textContent = 'CLOSED';
+    label.textContent = "NOPE";
+    msg.textContent = "But the countdown is on...";
+    cl.textContent = "Opens in";
+    cd.textContent = fmtCountdown(s.secUntilOpen);
+  }
+
+  // Hours grid
+  const jsDay = pst.getDay();
+  const today = jsDay === 0 ? 6 : jsDay - 1;
+  const grid = document.getElementById('hoursGrid');
+  const l = locations[loc];
+  grid.innerHTML = dayNames.map((d, i) => {
+    const cls = i === today ? ' today' : '';
+    return `<div class="day-name${cls}">${d}${i === today ? ' ←' : ''}</div><div class="day-hours${cls}">${l.labels[i]}</div>`;
+  }).join('');
+
+  // Clock
+  document.getElementById('clock').textContent =
+    pst.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'America/Los_Angeles' }) + ' PT';
+}
+
+// Floating food emojis
+const emojis = ['🧆', '🥙', '🫓', '🥗', '🍋', '🫒', '🧀', '🍖'];
+function spawnEmoji() {
+  const el = document.createElement('div');
+  el.className = 'food-emoji';
+  el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+  el.style.left = Math.random() * 100 + 'vw';
+  el.style.bottom = '-3rem';
+  el.style.animationDelay = '0s';
+  el.style.animationDuration = (5 + Math.random() * 4) + 's';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 10000);
+}
+
+setInterval(spawnEmoji, 2500);
+setLocation(0);
+setInterval(update, 1000);
+</script>
+</body>
+</html>
